@@ -1,0 +1,5 @@
+wp-content/uploads/
+wp-content/cache/
+*.log
+.DS_Store
+woocommerce.zip

@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  database:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wp_user
+      MYSQL_PASSWORD: wp_password
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - wp_network
+
+  wordpress:
+    image: wordpress:6.4-php8.1-fpm
+    restart: always
+    depends_on:
+      - database
+      - redis
+    environment:
+      WORDPRESS_DB_HOST: database
+      WORDPRESS_DB_USER: wp_user
+      WORDPRESS_DB_PASSWORD: wp_password
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_CONFIG_EXTRA: |
+        define( 'WP_ALLOW_MULTISITE', true );
+        define( 'MULTISITE', true );
+        define( 'SUBDOMAIN_INSTALL', true );
+        define( 'DOMAIN_CURRENT_SITE', 'main.localhost' );
+        define( 'PATH_CURRENT_SITE', '/' );
+        define( 'SITE_ID_CURRENT_SITE', 1 );
+        define( 'BLOG_ID_CURRENT_SITE', 1 );
+        // Redis config
+        define('WP_REDIS_HOST', 'redis');
+    volumes:
+      - wp_data:/var/www/html
+      - ./wp-content:/var/www/html/wp-content
+    networks:
+      - wp_network
+
+  nginx:
+    image: nginx:latest
+    restart: always
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - wp_data:/var/www/html
+      - ./wp-content:/var/www/html/wp-content
+    depends_on:
+      - wordpress
+    networks:
+      - wp_network
+
+  redis:
+    image: redis:alpine
+    restart: always
+    networks:
+      - wp_network
+
+volumes:
+  db_data:
+  wp_data:
+
+
+networks:
+  wp_network:
+    driver: bridge
